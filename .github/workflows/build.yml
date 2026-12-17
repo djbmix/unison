@@ -3,42 +3,22 @@ name: Build macOS (Apple Silicon)
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-latest]   # las dos son Apple Silicon (arm64)
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
-          cache-dependency-path: requirements.txt
-
       - name: Compilar Unison.app
         run: bash build_mac.sh
-
       - name: Empaquetar
         run: ditto -c -k --sequesterRsrc --keepParent dist/Unison.app Unison-macOS-arm64.zip
-
       - uses: actions/upload-artifact@v4
         with:
-          name: Unison-macOS-arm64-${{ matrix.os }}
+          name: Unison-macOS-arm64
           path: Unison-macOS-arm64.zip
-
-      - name: Publicar release
-        if: startsWith(github.ref, 'refs/tags/') && matrix.os == 'macos-15'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: Unison-macOS-arm64.zip
